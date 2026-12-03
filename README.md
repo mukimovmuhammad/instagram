@@ -1,7 +1,7 @@
-# instagram
+#Instagram Team №1
 
-Team #1
-- Mukimov Muhammad
-- Sheraliev Mehrob
-- Khushqadamova Niso
-- Tarakhil Kawsar
+Участники:
+• Mukimov Muhammad
+• Sheraliev Mehrob
+• Khushqadamova Niso
+• Tarakhil Kawsar
