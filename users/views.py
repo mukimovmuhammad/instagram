@@ -6,9 +6,10 @@ from accounts.models import CustomUser
 from .serializers import UserSerializer, UserProfileSerializer, FollowSerializer, BlockSerializer,ReportSerializer
 from .models import Block, UserProfile, Follow,Report
 from .pagination import UserPagination
-
-
+from drf_spectacular.utils import extend_schema
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 class UserListView(APIView):
+    @extend_schema(responses=UserSerializer(many=True))
     def get(self, request):
         user = request.user
         blocked_users = Block.objects.filter(Q(blocker=user) | Q(blocked=user))
@@ -31,6 +32,7 @@ class UserListView(APIView):
 
 
 class UserDetailView(APIView):
+    @extend_schema(responses=UserSerializer)
     def get(self, request, user_id):
         user = request.user
         blocked_users = Block.objects.filter(Q(blocker=user) | Q(blocked=user))
@@ -51,6 +53,7 @@ class UserDetailView(APIView):
 
 
 class UserProfileView(APIView):
+    @extend_schema(responses=UserProfileSerializer)
     def get(self, request, user_id):
         user = request.user
         blocked_users = Block.objects.filter(Q(blocker=user) | Q(blocked=user))
@@ -69,13 +72,16 @@ class UserProfileView(APIView):
 
 
 class MyProfileView(APIView):
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+    @extend_schema(responses=UserProfileSerializer)
     def get(self, request):
-        profile = UserProfile.objects.get(user=request.user)
+        profile, created = UserProfile.objects.get_or_create(user=request.user)
         serializer = UserProfileSerializer(profile)
         return Response(serializer.data)
 
+    @extend_schema(request={'multipart/form-data': UserProfileSerializer},responses=UserProfileSerializer)
     def patch(self, request):
-        profile = UserProfile.objects.get(user=request.user)
+        profile, created = UserProfile.objects.get_or_create(user=request.user)
         serializer = UserProfileSerializer(profile, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
@@ -84,6 +90,7 @@ class MyProfileView(APIView):
 
 
 class FollowView(APIView):
+    @extend_schema(request=FollowSerializer, responses=FollowSerializer)
     def post(self, request):
         serializer = FollowSerializer(data=request.data)
         if serializer.is_valid():
@@ -91,8 +98,8 @@ class FollowView(APIView):
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-
 class UnfollowView(APIView):
+    @extend_schema(responses=None)
     def delete(self, request, user_id):
         follow = Follow.objects.filter(follower=request.user,following_id=user_id).first()
         if not follow:
@@ -102,6 +109,7 @@ class UnfollowView(APIView):
 
 
 class FollowersView(APIView):
+    @extend_schema(responses=UserSerializer(many=True))
     def get(self, request, user_id):
         user = request.user
         blocked_users = Block.objects.filter(Q(blocker=user) | Q(blocked=user))
@@ -119,6 +127,7 @@ class FollowersView(APIView):
 
 
 class FollowingView(APIView):
+    @extend_schema(responses=UserSerializer(many=True))
     def get(self, request, user_id):
         user = request.user
         blocked_users = Block.objects.filter(Q(blocker=user) | Q(blocked=user))
@@ -136,6 +145,7 @@ class FollowingView(APIView):
 
 
 class BlockView(APIView):
+    @extend_schema(request=BlockSerializer, responses=BlockSerializer)
     def post(self, request):
         serializer = BlockSerializer(data=request.data)
         if serializer.is_valid():
@@ -147,8 +157,8 @@ class BlockView(APIView):
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-
 class UnblockView(APIView):
+    @extend_schema(responses=None)
     def delete(self, request, user_id):
         block = Block.objects.filter(blocker=request.user,blocked_id=user_id).first()
         if not block:
@@ -158,6 +168,7 @@ class UnblockView(APIView):
 
 
 class BlockedUsersView(APIView):
+    @extend_schema(responses=BlockSerializer(many=True))
     def get(self, request):
         queryset = Block.objects.filter(blocker=request.user).order_by('-created_at')
         paginator = UserPagination()
@@ -167,6 +178,7 @@ class BlockedUsersView(APIView):
 
 
 class ReportView(APIView):
+    @extend_schema(request=ReportSerializer, responses=ReportSerializer)
     def post(self, request, user_id):
         reported_user = CustomUser.objects.filter(id=user_id).first()
         if not reported_user:
@@ -182,6 +194,7 @@ class ReportView(APIView):
 
 
 class MyReportsView(APIView):
+    @extend_schema(responses=ReportSerializer(many=True))
     def get(self, request):
         queryset = Report.objects.filter(reporter=request.user).order_by('-created_at')
         paginator = UserPagination()
