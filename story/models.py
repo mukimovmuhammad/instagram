@@ -21,7 +21,6 @@ class Story(models.Model):
 
 class PostShare(models.Model):
     shared_by = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.CASCADE,related_name="post_shares",)
-    post = models.ForeignKey("posts.Post",on_delete=models.CASCADE,related_name="shares",)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

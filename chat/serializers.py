@@ -29,5 +29,17 @@ class CreateChatSerializer(serializers.Serializer):
 class MessageSerializer(serializers.ModelSerializer):
     class Meta:
         model = Message
-        fields = ['id','chat_id','sender_id','text','created_at']
-        read_only_fields = ['id','chat_id','sender_id','created_at']
+        fields = ['id', 'chat_id', 'sender_id', 'text','created_at', 'is_read', 'is_edited', 'updated_at']
+        read_only_fields = ['is_read', 'is_edited']
+        
+class EditMessageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Message
+        fields = ['text']
+
+    def update(self, instance, validated_data):
+        instance.text = validated_data['text']
+        instance.is_edited = True
+        instance.save()
+
+        return instance

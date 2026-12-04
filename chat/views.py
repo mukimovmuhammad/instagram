@@ -6,10 +6,11 @@ from rest_framework import status
 from drf_spectacular.utils import extend_schema
 from .models import Chat
 from .serializers import ChatSerializer, CreateChatSerializer
-from rest_framework.generics import ListCreateAPIView
 from django.shortcuts import get_object_or_404
 from .models import Message
 from .serializers import MessageSerializer
+from rest_framework.generics import RetrieveUpdateDestroyAPIView,DestroyAPIView,ListCreateAPIView
+from .serializers import EditMessageSerializer
 
 
 class ChatView(APIView):
@@ -53,3 +54,17 @@ class MessageView(ListCreateAPIView):
 
     def perform_create(self, serializer):
         serializer.save(sender=self.request.user,chat=self.get_chat())
+
+class MessageDetailView(RetrieveUpdateDestroyAPIView):
+    serializer_class = EditMessageSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Message.objects.filter(Q(chat__user_one=self.request.user) |Q(chat__user_two=self.request.user),sender=self.request.user,chat_id=self.kwargs['chat_id'])
+
+
+class DeleteChatView(DestroyAPIView):
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Chat.objects.filter(Q(user_one=self.request.user) |Q(user_two=self.request.user))
