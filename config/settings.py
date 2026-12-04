@@ -28,6 +28,8 @@ INSTALLED_APPS = [
     'corsheaders',
     'accounts',
     'chat',
+    'hashtags',
+    'posts.apps.PostsConfig',
     'users'
 ]
 
