@@ -19,7 +19,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-
+    'notifications',
     'rest_framework',
     'rest_framework_simplejwt',
     'rest_framework_simplejwt.token_blacklist',
@@ -28,6 +28,8 @@ INSTALLED_APPS = [
     'corsheaders',
     'accounts',
     'chat',
+    'hashtags',
+    'posts.apps.PostsConfig',
     'users'
 ]
 
