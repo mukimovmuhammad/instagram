@@ -19,6 +19,10 @@ INSTALLED_APPS = [
     'django_filters',
 
     'corsheaders',
+
+    "accounts",
+    "hashtags",
+    'story',
 ]
 
 MIDDLEWARE = [
@@ -108,4 +112,5 @@ SPECTACULAR_SETTINGS = {
 }
 
 CORS_ALLOW_ALL_ORIGINS = True
+
 
