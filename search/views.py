@@ -26,7 +26,7 @@ class SearchView(APIView):
             else:
                 hidden_ids.append(block.blocker_id)
         users = CustomUser.objects.exclude(id=user.id).exclude(id__in=hidden_ids).filter(Q(username__icontains=query) |Q(first_name__icontains=query) |Q(last_name__icontains=query)).order_by('id')[:10]
-        posts = Post.objects.exclude(user_id__in=hidden_ids).filter(Q(caption__icontains=query)).order_by('-created_at')[:10]
+        posts = Post.objects.exclude(author_id__in=hidden_ids).filter(Q(caption__icontains=query)).order_by('-created_at')[:10]
         hashtags = Hashtag.objects.filter(name__icontains=query).order_by('id')[:10]
         return Response({
             'users': SearchUserSerializer(users, many=True).data,
