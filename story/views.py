@@ -3,55 +3,48 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, permissions, status
 from rest_framework.exceptions import PermissionDenied
-from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.response import Response
-
-from .models import PostShare, Story
-from .serializers import PostShareSerializer, StorySerializer
-
-
-def _is_blocked(user_a, user_b) -> bool:
-    """
-    Ин функсияро ба модели воқеии блок-и Кавсар пайваст кун.
-    Агар блок бошад -> True, вагарна -> False.
-    """
-    if not user_a or not user_b or user_a.id == user_b.id:
-        return False
-    # Намуна:
-    # Block = apps.get_model("blocks", "Block")
-    # return Block.objects.filter(
-    #     blocker=user_a, blocked=user_b
-    # ).exists() or Block.objects.filter(
-    #     blocker=user_b, blocked=user_a
-    # ).exists()
-    return False
+from .models import Story, PostShare
+from .serializers import *
 
 
-def _can_view_post(user, post) -> bool:
-    """
-    Қоидаи намоён будани Post (Муҳаммад) + санҷиши блок (Кавсар).
-    """
-    if _is_blocked(user, getattr(post, "author", None)):
+def is_blocked(user1, user2):
+    if user1.id == user2.id:
         return False
 
-    # Агар дар Post метод ё майдони намоён будан бошад, инҷо татбиқ мешавад:
-    # Намуна:
-    # if hasattr(post, "is_visible_to"):
-    #     return post.is_visible_to(user)
+    Block = apps.get_model("blocks", "Block")
+
+    return (
+        Block.objects.filter(blocker=user1, blocked=user2).exists()
+        or Block.objects.filter(blocker=user2, blocked=user1).exists())
+
+def can_view_post(user, post):
+    if is_blocked(user, post.author):
+        return False
+
+    if hasattr(post, "is_visible_to"):
+        return post.is_visible_to(user)
+
     return True
 
 
+
 def active_stories_queryset(user=None):
-    qs = Story.objects.filter(expires_at__gt=timezone.now()).order_by("-created_at", "-id")
-    if user is not None and user.is_authenticated:
-        # Агар модели блок мавҷуд бошад, ID-ҳои блокшударо дар сатҳи DB истисно кун (exclude(author_id__in=...))
-        blocked_ids = [
-            uid for uid in qs.values_list("author_id", flat=True).distinct()
-            if _is_blocked(user, type("U", (), {"id": uid})())
-        ]
-        if blocked_ids:
-            qs = qs.exclude(author_id__in=blocked_ids)
-    return qs
+    stories = Story.objects.filter(expires_at__gt=timezone.now()).order_by("-created_at")
+
+    if user and user.is_authenticated:
+        Block = apps.get_model("blocks", "Block")
+
+        blocked_ids = Block.objects.filter(blocker=user).values_list("blocked_id", flat=True)
+
+        blocked_by_ids = Block.objects.filter(blocked=user).values_list("blocker_id", flat=True)
+
+        stories = stories.exclude(author_id__in=blocked_ids)
+        stories = stories.exclude(author_id__in=blocked_by_ids)
+
+    return stories
+
 
 
 class StoryListCreateView(generics.ListCreateAPIView):
@@ -65,9 +58,10 @@ class StoryListCreateView(generics.ListCreateAPIView):
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+
         story = serializer.save(author=request.user)
-        data = self.get_serializer(story).data
-        return Response({"data": data}, status=status.HTTP_201_CREATED)
+
+        return Response({"data": self.get_serializer(story).data},status=status.HTTP_201_CREATED)
 
 
 class StoryDetailDeleteView(generics.RetrieveDestroyAPIView):
@@ -80,18 +74,15 @@ class StoryDetailDeleteView(generics.RetrieveDestroyAPIView):
 
     def retrieve(self, request, *args, **kwargs):
         story = self.get_object()
-        data = self.get_serializer(story).data
-        return Response({"data": data}, status=status.HTTP_200_OK)
+
+        return Response({"data": self.get_serializer(story).data},status=status.HTTP_200_OK)
 
     def perform_destroy(self, instance):
         if instance.author_id != self.request.user.id:
-            raise PermissionDenied("Танҳо муаллифи стори метавонад онро нест кунад.")
+            raise PermissionDenied("Танҳо муаллифи Story метавонад онро нест кунад.")
+
         instance.delete()
 
-    def destroy(self, request, *args, **kwargs):
-        instance = self.get_object()
-        self.perform_destroy(instance)
-        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class UserStoryListView(generics.ListAPIView):
@@ -103,24 +94,28 @@ class UserStoryListView(generics.ListAPIView):
         return active_stories_queryset(self.request.user).filter(author_id=user_id)
 
 
+
 class PostShareCreateView(generics.CreateAPIView):
     serializer_class = PostShareSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def create(self, request, *args, **kwargs):
         Post = apps.get_model("posts", "Post")
+
         post = get_object_or_404(Post, id=kwargs["post_id"])
 
-        if not _can_view_post(request.user, post):
-            raise PermissionDenied("Шумо ҳуқуқи мубодилаи ин постро надоред.")
+        if not can_view_post(request.user, post):
+            raise PermissionDenied("Шумо ҳуқуқи Share кардани ин постро надоред.")
 
-        share, created = PostShare.objects.get_or_create(
-            shared_by=request.user,
-            post=post,
-        )
+        share, created = PostShare.objects.get_or_create(shared_by=request.user,post=post)
+
         data = self.get_serializer(share).data
-        code = status.HTTP_201_CREATED if created else status.HTTP_200_OK
-        return Response({"data": data}, status=code)
+
+        if created:
+            return Response({"data": data},status=status.HTTP_201_CREATED)
+
+        return Response({"data": data},status=status.HTTP_200_OK)
+
 
 
 class ShareListView(generics.ListAPIView):
@@ -128,5 +123,9 @@ class ShareListView(generics.ListAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        qs = PostShare.objects.select_related("post", "post__author").order_by("-created_at", "-id")
-        return [share for share in qs if _can_view_post(self.request.user, share.post)]
+        shares = PostShare.objects.all().order_by("-created_at")
+
+        return [
+            share for share in shares
+            if can_view_post(self.request.user, share.post)
+        ]

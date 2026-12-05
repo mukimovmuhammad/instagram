@@ -10,11 +10,9 @@ from drf_spectacular.views import (
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-
     path('accounts/', include('accounts.urls')),
     path('api/v1/chats/', include('chat.urls')),
     path('api/v1/notifications/', include('notifications.urls')),
-
     path('hashtags/', include('hashtags.urls')),
     path('story/', include('story.urls')),
     path('users/', include('users.urls')),
