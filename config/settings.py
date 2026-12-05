@@ -28,7 +28,9 @@ INSTALLED_APPS = [
     'corsheaders',
     'accounts',
     'chat',
-    'users'
+    'users',
+    'search',
+    'account_settings',
 ]
 
 MIDDLEWARE = [
