@@ -8,7 +8,7 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = 'django-insecure-0yb4g394hvd@_$j+6#f!!mbv1eu4jqe1vow&8f3k++9elb=9f2g'
+SECRET_KEY =  'django-insecure-0yb4g394hvd@_$j+6#f!!mbv1eu4jqe1vow&8f3k++9elb=9f2g'
 DEBUG = True
 ALLOWED_HOSTS = []
 
@@ -26,8 +26,12 @@ INSTALLED_APPS = [
     'drf_spectacular',
     'django_filters',
     'corsheaders',
+
     'accounts',
     'chat',
+    'notifications',
+    'hashtags',
+    'posts.apps.PostsConfig',
     'users',
     'search',
     'account_settings',
@@ -138,7 +142,6 @@ EMAIL_USE_TLS = True
 
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD")
-
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 
 SIMPLE_JWT = {
