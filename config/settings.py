@@ -12,6 +12,7 @@ SECRET_KEY = 'django-insecure-0yb4g394hvd@_$j+6#f!!mbv1eu4jqe1vow&8f3k++9elb=9f2
 DEBUG = True
 ALLOWED_HOSTS = []
 
+
 INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
@@ -19,6 +20,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+
     'notifications',
     'rest_framework',
     'rest_framework_simplejwt',
@@ -32,7 +34,9 @@ INSTALLED_APPS = [
     'story',
     'chat',
     'users',
+    'posts.apps.PostsConfig',
 ]
+
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',

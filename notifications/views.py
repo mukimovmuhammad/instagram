@@ -1,7 +1,8 @@
 from rest_framework.generics import ListAPIView, UpdateAPIView
 from rest_framework.permissions import IsAuthenticated
 from .models import Notification
-from .serializers import *
+from .selectors import visible_notifications
+from .serializers import MarkAsReadSerializer, NotificationSerializer
 
 
 class NotificationListView(ListAPIView):
@@ -9,7 +10,9 @@ class NotificationListView(ListAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return Notification.objects.filter(recipient=self.request.user).order_by('-created_at')
+        if getattr(self, "swagger_fake_view", False):
+            return Notification.objects.none()
+        return visible_notifications(self.request.user.pk).order_by('-created_at')
 
 
 class MarkAsReadView(UpdateAPIView):
@@ -18,4 +21,6 @@ class MarkAsReadView(UpdateAPIView):
     http_method_names = ['patch']
 
     def get_queryset(self):
-        return Notification.objects.filter(recipient=self.request.user)
+        if getattr(self, "swagger_fake_view", False):
+            return Notification.objects.none()
+        return visible_notifications(self.request.user.pk)
